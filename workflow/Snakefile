@@ -142,7 +142,7 @@ rule sassy_sam:
     conda:
         "envs/sassy.yaml"
     params:
-        opts=f"-k {config["filtering"]["reject_primer_from"] - 1}",
+        opts=f"-k {config["filtering"]["reject_primer_from"]-1}",
     script:
         "scripts/sassy-sam.sh"
 

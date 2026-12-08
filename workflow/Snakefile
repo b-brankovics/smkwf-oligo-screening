@@ -131,9 +131,25 @@ rule maf_to_sam:
         """
 
 
+rule sassy_sam:
+    input:
+        ref="resources/primers.fas",
+        data=lambda wildcards: dataset.loc[wildcards.sample, "assembly_file"],
+    output:
+        sam="results/amplicon/{sample}/sassy.sam",
+    log:
+        "logs/sassy-sam/{sample}.log",
+    conda:
+        "envs/sassy.yaml"
+    params:
+        opts=f"-k {config["filtering"]["reject_primer_from"]-1}",
+    script:
+        "scripts/sassy-sam.sh"
+
+
 rule iupacsam:
     input:
-        sam="results/amplicon/{sample}/lastal.sam",
+        sam="results/amplicon/{sample}/sassy.sam",
         primers="resources/primers.fas",
     output:
         iupac_sam="results/amplicon/{sample}/iupac.sam",
@@ -161,13 +177,13 @@ rule parse_primers:
         "scripts/sam-primers-and-probes.sh"
 
 
-rule extract_amplicon_regions:
+rule filter_amplicon_results:
     input:
         tsv="results/amplicon/{sample}/result.tsv",
     output:
-        regions="results/amplicon/{sample}/regions",
+        tsv="results/amplicon/{sample}/result.filtered.tsv",
     log:
-        "logs/extract-amplicons/extract-amplicons-regions-{sample}.log",
+        "logs/extract-amplicons/filter_amplicon_results-{sample}.log",
     conda:
         "envs/primers.yml"
     params:
@@ -177,10 +193,29 @@ rule extract_amplicon_regions:
         max_amplicon_length=config["filtering"]["max_amplicon_length"],
     shell:
         """
-        cat {input.tsv} | 
+        cat {input.tsv} | head -n 1 >{output.tsv} 2>{log}
+        cat {input.tsv} | tail -n +2 |
         awk '$4 <= {params.max_amplicon_length} && $4 >= {params.min_amplicon_length}' |
         awk '$5 <= {params.max_total_mismatches}' |
         grep -P ':([{params.reject_primer_from}-9]|\\d\\d+)\\S*$' -v | 
+        sort -k1,1V -k5,5n |
+        perl -ne '@a = split/\\t/; if (defined $h{{$a[0]}}) {{print if $a[4] == $h{{$a[0]}} }} else {{print; $h{{$a[0]}} = $a[4]}}' \
+        >>{output.tsv} 2>>{log}
+        """
+
+
+rule extract_amplicon_regions:
+    input:
+        tsv="results/amplicon/{sample}/result.filtered.tsv",
+    output:
+        regions="results/amplicon/{sample}/regions",
+    log:
+        "logs/extract-amplicons/extract-amplicons-regions-{sample}.log",
+    conda:
+        "envs/primers.yml"
+    shell:
+        """
+        cat {input.tsv} | tail -n +2 |
         awk -F'\\t' '{{print $2 "\\t" $1}}' >{output.regions} 2>{log}
         """
 

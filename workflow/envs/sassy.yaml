@@ -1,0 +1,6 @@
+channels:
+  - bioconda
+  - b-brankovics
+dependencies:
+  - b-brankovics::sam-harmonization
+  - bioconda::sassy==0.2.2

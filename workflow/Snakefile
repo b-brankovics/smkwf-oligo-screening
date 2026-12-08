@@ -193,7 +193,7 @@ rule filter_amplicon_results:
         max_amplicon_length=config["filtering"]["max_amplicon_length"],
     shell:
         """
-        cat {input.tsv} | head -n 1 >{output.tsv} 2>{log}
+        head -n 1 {input.tsv} >{output.tsv} 2>{log}
         cat {input.tsv} | tail -n +2 |
         awk '$4 <= {params.max_amplicon_length} && $4 >= {params.min_amplicon_length}' |
         awk '$5 <= {params.max_total_mismatches}' |

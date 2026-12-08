@@ -197,7 +197,7 @@ rule filter_amplicon_results:
         cat {input.tsv} | tail -n +2 |
         awk '$4 <= {params.max_amplicon_length} && $4 >= {params.min_amplicon_length}' |
         awk '$5 <= {params.max_total_mismatches}' |
-        grep -P ':([{params.reject_primer_from}-9]|\\d\\d+)\\S*$' -v | 
+        awk '!/:([{params.reject_primer_from}-9]|[0-9][0-9]+)[^[:space:]]*$/' |
         sort -k1,1V -k5,5n |
         perl -ne '@a = split/\\t/; if (defined $h{{$a[0]}}) {{print if $a[4] == $h{{$a[0]}} }} else {{print; $h{{$a[0]}} = $a[4]}}' \
         >>{output.tsv} 2>>{log}
